@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f6f4ee;
+  --surface: #fffefb;
+  --ink: #191612;
+  --muted: #6d675c;
+  --line: #e3ded2;
+  --accent: #0c7a43;
+  --accent-ink: #fffefb;
+  --pos: #0c7a43;
+  --neg: #b3261e;
+  --warn: #9a6700;
+}
+
+.dark {
+  --paper: #12130f;
+  --surface: #1a1b16;
+  --ink: #ece9df;
+  --muted: #9a948a;
+  --line: #2c2d27;
+  --accent: #5bd699;
+  --accent-ink: #0d1f14;
+  --pos: #5bd699;
+  --neg: #ff8a80;
+  --warn: #e2b93b;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+
+@layer utilities {
+  .num {
+    font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .label-caps {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .rule-double {
+    border-top: 3px double var(--ink);
+  }
+}

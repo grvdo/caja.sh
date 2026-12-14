@@ -1,0 +1,13 @@
+import 'fake-indexeddb/auto';
+import {afterAll,beforeAll,describe,expect,it} from 'vitest';
+import {defaultChart} from '../src/core/accounts';import {db} from '../src/db/db';
+import {LEGACY_APP_NAME,LEGACY_DB_NAME} from '../src/db/legacyCompatibility';
+import {buildPayload,importPayload,initDB,validatePayload} from '../src/db/repo';import {DEFAULT_SETTINGS,type Product} from '../src/types';
+const product:Product={sku:'TEST-1',name:'Test product',defaultPriceCents:1250,createdAt:1};
+const payload=()=>({app:'caja.sh',schema:1,exportedAt:new Date(0).toISOString(),settings:{...DEFAULT_SETTINGS,seq:1},accounts:defaultChart(),products:[product],entries:[],lots:[]});
+describe('persistence/backup contract',()=>{beforeAll(async()=>{await db.delete();await db.open();await initDB();});afterAll(async()=>{db.close();});
+ it('retains existing IndexedDB identifier and preserves data on initialization',async()=>{expect(db.name).toBe(LEGACY_DB_NAME);const a=(await db.accounts.toArray())[0];await db.accounts.put({...a,name:'Local edit'});await initDB();expect((await db.accounts.get(a.id))?.name).toBe('Local edit');expect(await db.settings.get('settings')).toBeTruthy();});
+ it('normalizes old payload marker',()=>expect(validatePayload({...payload(),app:LEGACY_APP_NAME}).app).toBe('caja.sh'));
+ it('rejects invalid schema, duplicate keys, settings and orphan lots before mutation',async()=>{const p=payload();expect(()=>validatePayload({...p,schema:2})).toThrow();expect(()=>validatePayload({...p,accounts:[...p.accounts,p.accounts[0]]})).toThrow();expect(()=>validatePayload({...p,settings:{...DEFAULT_SETTINGS,seq:0}})).toThrow();expect(()=>validatePayload({...p,lots:[{id:'l',sku:'TEST-1',date:'2024-01-01',qty:1,unitCostCents:1,entryId:'missing',createdAt:1}]})).toThrow();expect(await db.products.count()).toBe(0);});
+ it('replaces atomically and rejects merge collisions without overwriting',async()=>{const p=payload();await importPayload(p,'replace');await expect(importPayload({...p,products:[{...product,name:'Different'}]},'merge')).rejects.toThrow();expect((await db.products.get(product.sku))?.name).toBe(product.name);expect((await buildPayload()).app).toBe('caja.sh');});
+});
